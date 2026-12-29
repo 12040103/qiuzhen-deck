@@ -66,6 +66,13 @@ def list_cabins(cabins_dir: pathlib.Path = CABINS_DIR) -> List[Dict[str, object]
         rules = json.loads(mem_file.read_text(encoding="utf-8")) if mem_file.is_file() else []
         snap_dir = cdir / ".snapshots"
         snap_count = len(list(snap_dir.glob("rules_*.json"))) if snap_dir.is_dir() else 0
+        soul_file = cdir / "SOUL.md"
+        soul_text = soul_file.read_text(encoding="utf-8") if soul_file.is_file() else ""
+        soul_role = ""
+        for sline in soul_text.splitlines():
+            if "岗位身份" in sline:
+                soul_role = sline.split("：", 1)[-1].strip()
+                break
         out.append({
             "id": cfg.get("id", cdir.name),
             "name": cfg.get("name", cdir.name),
@@ -76,6 +83,9 @@ def list_cabins(cabins_dir: pathlib.Path = CABINS_DIR) -> List[Dict[str, object]
             "rule_count": len(rules),
             "pinned_count": sum(1 for r in rules if r.get("pinned")),
             "snapshot_count": snap_count,
+            "soul_loaded": bool(soul_text),
+            "soul_role": soul_role,
+            "soul_preview": soul_text[:280],
             "rules": rules,
         })
     return out
@@ -231,6 +241,70 @@ def run_gate_file(file_path: pathlib.Path) -> Tuple[int, Dict[str, object]]:
     }
 
 
+CABIN_ALIASES = {
+    "内容舱": "01_content_studio",
+    "创作舱": "01_content_studio",
+    "01_content_studio": "01_content_studio",
+    "科研舱": "02_research_lab",
+    "文献舱": "02_research_lab",
+    "02_research_lab": "02_research_lab",
+    "算账舱": "03_solo_biz",
+    "报价舱": "03_solo_biz",
+    "一人公司舱": "03_solo_biz",
+    "03_solo_biz": "03_solo_biz",
+}
+
+
+def dispatch_wechat_command(raw_text: str, cabins_dir: pathlib.Path = CABINS_DIR) -> Dict[str, object]:
+    """Dispatch a WeChat/WeCom message to an isolated cabin with SOUL.md + tier routing + safety gate."""
+    text = (raw_text or "").strip()
+    cabins = {c["id"]: c for c in list_cabins(cabins_dir)}
+    target_id = "01_content_studio"
+    body = text
+    for alias, cid in CABIN_ALIASES.items():
+        token = f"@{alias}"
+        if text.startswith(token):
+            target_id = cid
+            body = text[len(token):].strip()
+            break
+    else:
+        if any(k in text for k in ("文献", "论文", "实验", "科研")):
+            target_id = "02_research_lab"
+        elif any(k in text for k in ("报价", "算账", "合同", "成本", "路由", "省钱")):
+            target_id = "03_solo_biz"
+
+    cabin = cabins.get(target_id) or next(iter(cabins.values()))
+    route = classify_task_tier(body or text)
+    hits = check_text_safety(body or text, check_placeholders=True)
+    verdict = "BLOCK" if hits else "PASS"
+
+    if hits:
+        reply = (
+            f"⛔ [{cabin['name']}] 机械门禁拦截 {len(hits)} 处风险（{hits[0]['type']}），"
+            "已阻断外发并保留在本地舱内，请脱敏后重试。"
+        )
+    else:
+        reply = (
+            f"✅ 已接入 [{cabin['name']}]（SOUL人设：{cabin.get('soul_role') or '已加载'}｜"
+            f"锁定铁律 {cabin['pinned_count']} 条），按「{route['tier']}」分流处理，"
+            f"门禁 PASS，完成后直接回传手机。"
+        )
+
+    return {
+        "input": text,
+        "cabin_id": cabin["id"],
+        "cabin_name": cabin["name"],
+        "soul_loaded": bool(cabin.get("soul_loaded")),
+        "soul_role": cabin.get("soul_role", ""),
+        "pinned_rules": cabin["pinned_count"],
+        "route": route,
+        "gate_verdict": verdict,
+        "gate_block_count": len(hits),
+        "gate_hits": hits,
+        "mobile_reply": reply,
+    }
+
+
 def serve_web(port: int = 8765) -> None:
     """Start a zero-dependency local HTTP console wired to real cabin files."""
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -289,6 +363,10 @@ def serve_web(port: int = 8765) -> None:
                 hits = check_text_safety(data.get("text", ""), check_placeholders=True)
                 self._send_json(200, {"verdict": "BLOCK" if hits else "PASS", "hits": hits})
                 return
+            if self.path == "/api/dispatch":
+                res = dispatch_wechat_command(data.get("msg", ""))
+                self._send_json(200, res)
+                return
             self.send_error(404, "Not Found")
 
         def log_message(self, format: str, *args: object) -> None:
@@ -324,6 +402,9 @@ def main() -> int:
 
     p_gt = sub.add_parser("gate", help="运行防胡编与隐私红线机械门禁")
     p_gt.add_argument("file")
+
+    p_dp = sub.add_parser("dispatch", help="微信版 Orca 远程派活路由与门禁演练")
+    p_dp.add_argument("--msg", required=True, help="例如 '@算账舱 每天100次合同终审怎么省钱'")
 
     p_sv = sub.add_parser("serve", help="启动零依赖本地交互控制台")
     p_sv.add_argument("--port", type=int, default=8765)
@@ -363,6 +444,10 @@ def main() -> int:
         code, report = run_gate_file(pathlib.Path(args.file))
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return code
+    if args.cmd == "dispatch":
+        res = dispatch_wechat_command(args.msg)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 2 if res["gate_block_count"] > 0 else 0
     if args.cmd == "serve":
         serve_web(args.port)
         return 0

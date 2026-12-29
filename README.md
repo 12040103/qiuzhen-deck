@@ -9,8 +9,19 @@
   <a href="https://gitee.com/qiuzhenbenfen/qiuzhen-deck"><img src="https://img.shields.io/badge/Gitee-国内无墙镜像-c71d23?style=for-the-badge" alt="Gitee"></a>
 </p>
 
-> **面向普通人、高校师生与一人公司的轻量级白盒 AI 智能体工作台（MIT 协议 · 纯 Python 零依赖 · 30 秒跑通）。**  
+> **面向普通人、高校师生与一人公司的「微信版 Orca」轻量级白盒 AI 智能体工作台（v2.0 · MIT 协议 · 纯 Python 零依赖 · 30 秒跑通）。**  
 > **GitHub 主页**：`https://github.com/12040103/qiuzhen-deck` ｜ **在线互动控制台**：[`https://12040103.github.io/qiuzhen-deck/`](https://12040103.github.io/qiuzhen-deck/) ｜ **Gitee 国内镜像**：`https://gitee.com/qiuzhenbenfen/qiuzhen-deck`
+
+---
+
+## 🆕 v2.0 升级亮点：为什么说它是「普通人的微信版 Orca」？
+
+爆火的开源项目 **Orca** 用 `Git worktree` + `SOUL.md` + 手机 App 解决了程序员同时指挥多个编码 AI 的痛点；但 99% 的一人公司、小老板、老师和创作者**不会用 Git，也不想单独装海外 App**。
+
+**求真工作舱 QiuZhen-Deck v2.0** 吸收了 Orca 最讨喜的设计，并做了彻底的「民用化＋微信化」改造：
+- **每间工作舱自带 `SOUL.md` 明文人设卡**：不用写代码，改两行中文就能把 AI 切换成内容主编、科研助手或财务参谋；
+- **新增 `wechat_bridge_demo.py`（微信/企微派活示范桥接器）**：支持 `@内容舱 / @科研舱 / @算账舱` 一句话派活，自动完成分舱隔离、三层省钱路由与隐私门禁检查，并直接生成手机回执；
+- **零编译、零第三方库、MIT 自由商用**：30 秒跑通全部 **6 项单元测试**，开源骨架免费放，核心行业技能私有化交付。
 
 ---
 
@@ -59,16 +70,20 @@
 git clone https://github.com/12040103/qiuzhen-deck.git
 cd qiuzhen-deck
 
-# 1. 跑通 4 项单元测试与工作舱巡检
+# 1. 跑通 6 项单元测试（含 SOUL.md 人设加载与微信派活路由门禁）与工作舱巡检
 python3 tests/test_qz_deck.py
 python3 qz_deck.py status
 
-# 2. 测算三层省钱路由与防胡编门禁
+# 2. 体验「微信版 Orca」一句微信指令派活与门禁拦截
+python3 wechat_bridge_demo.py --simulate
+python3 qz_deck.py dispatch --msg "@算账舱 合同风险终审报价方案"
+
+# 3. 测算三层省钱路由与防胡编门禁
 python3 qz_deck.py route --tasks-per-day 100 --task "合同风险终审与架构决策"
 python3 qz_deck.py gate demo_materials/sample_clean.md
 python3 qz_deck.py gate demo_materials/sample_blocked.md
 
-# 3. 启动本地交互式白盒控制台（浏览器访问 http://127.0.0.1:8765）
+# 4. 启动本地交互式白盒控制台（浏览器访问 http://127.0.0.1:8765）
 python3 qz_deck.py serve --port 8765
 ```
 
@@ -76,9 +91,9 @@ python3 qz_deck.py serve --port 8765
 
 ## 四、本机实测核验记录（零虚构）
 
-- **单元测试**：`python3 tests/test_qz_deck.py` — 4/4 用例全部通过（耗时 `0.014s`），覆盖 3 舱物理隔离、隐私规则拦截、快照回滚、三层 ROI 算账、门禁放行与拦截。
+- **单元测试**：`python3 tests/test_qz_deck.py` — **6/6 用例全部通过**，覆盖 3 舱物理隔离、`SOUL.md` 人设加载、微信远程派活路由与门禁、隐私规则拦截、快照回滚、三层 ROI 算账。
 - **路由算账实测**（`100` 次/天 × `30` 天 = `3000` 次任务）：全用旗舰模型 `¥540.00` vs 三层智能路由 `¥103.50`，单月净省 `¥436.50`（**节省 `80.8%`**）。
-- **门禁核验实测**：`sample_clean.md` 返回 `PASS (BLOCK=0)`；`sample_blocked.md` 精准截获 4 处占位/未完成项并返回 `BLOCK (exit=2)`。
+- **门禁核验实测**：`sample_clean.md` 返回 `PASS (BLOCK=0)`；`sample_blocked.md` 精准截获 4 处未填完标记并返回 `BLOCK (exit=2)`。
 
 ---
 

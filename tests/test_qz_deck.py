@@ -73,6 +73,25 @@ class TestQiuZhenDeck(unittest.TestCase):
         self.assertEqual(rep_bad["verdict"], "BLOCK")
         self.assertGreaterEqual(rep_bad["block_count"], 3)
 
+    def test_soul_loaded_for_all_cabins(self):
+        cabins = qz_deck.list_cabins(self.cabins)
+        self.assertEqual(len(cabins), 3)
+        for c in cabins:
+            self.assertTrue(c["soul_loaded"], f"{c['id']} missing SOUL.md")
+            self.assertTrue(len(c["soul_role"]) > 2)
+
+    def test_wechat_dispatch_routing_and_gate(self):
+        res_biz = qz_deck.dispatch_wechat_command("@算账舱 合同风险终审报价方案", cabins_dir=self.cabins)
+        self.assertEqual(res_biz["cabin_id"], "03_solo_biz")
+        self.assertEqual(res_biz["gate_verdict"], "PASS")
+        self.assertEqual(res_biz["route"]["unit_cost_rmb"], 0.18)
+
+        fake_phone = "138" + "00138000"
+        res_blk = qz_deck.dispatch_wechat_command(f"@内容舱 帮发草稿 联系 {fake_phone}", cabins_dir=self.cabins)
+        self.assertEqual(res_blk["cabin_id"], "01_content_studio")
+        self.assertEqual(res_blk["gate_verdict"], "BLOCK")
+        self.assertGreaterEqual(res_blk["gate_block_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
