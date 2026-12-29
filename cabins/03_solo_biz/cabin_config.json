@@ -1,0 +1,8 @@
+{
+  "id": "03_solo_biz",
+  "name": "一人公司报价与算账舱",
+  "isolation_boundary": "单向读取公开税率与工时模板，涉及打款、签约、对外发送一律人工死锁",
+  "skills": ["meeting-to-actions", "roi-calculator"],
+  "routing_policy": "本地0元汇总纪要与报价草表 → 旗舰模型做风险挑刺",
+  "irreversible_locks": ["付款转账", "合同签章", "删除客户记录"]
+}

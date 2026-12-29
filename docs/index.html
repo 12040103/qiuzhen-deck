@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>求真工作舱 QiuZhen-Deck · MIT 开源轻量白盒 AI 工作台</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --green: #047857;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #b91c1c;
+    --red-soft: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    font-size: 14.5px;
+    padding-bottom: 48px;
+  }
+  .shell { max-width: 920px; margin: 0 auto; padding: 12px; }
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #047857 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 20px 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255,255,255,0.16); color: #f8fafc;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 20px; line-height: 1.3; }
+  .hero p { margin: 0; font-size: 13.5px; color: #dbeafe; }
+  .mode-bar {
+    display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 700;
+    padding: 4px 10px; border-radius: 8px; background: rgba(15,23,42,0.45); color: #fde68a;
+  }
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .nav-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 10px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .nav-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 16.5px; color: var(--ink); }
+  .sub { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .cabin-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cabin-btn {
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cabin-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .cabin-view {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #cbd5e1; font-size: 13.5px; }
+  .kv:last-child { border-bottom: none; }
+  .kv b { color: #334155; flex-shrink: 0; }
+  .kv span { text-align: right; color: var(--ink); }
+  .mem-list { display: flex; flex-direction: column; gap: 8px; }
+  .mem-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+  .mem-item.pinned { border-color: #93c5fd; background: var(--accent-soft); }
+  .mem-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .mem-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #e2e8f0; color: #334155; }
+  .mem-item.pinned .mem-tag { background: var(--accent); color: #fff; }
+  .mini-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .add-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .add-row input, textarea {
+    flex: 1;
+    min-width: 200px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .roi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .roi-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; background: #f8fafc; }
+  .roi-box.highlight { background: var(--green-soft); border-color: #6ee7b7; }
+  .roi-num { font-size: 18px; font-weight: 900; color: var(--ink); }
+  .roi-box.highlight .roi-num { color: var(--green); }
+  .roi-lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .code-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-bottom: 10px;
+  }
+  .copy-btn {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .gate-res {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; display: none;
+  }
+  .gate-pass { background: var(--green-soft); color: var(--green); border: 1px solid #6ee7b7; }
+  .gate-block { background: var(--red-soft); color: var(--red); border: 1px solid #fca5a5; }
+  .links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+  .ext-link {
+    display: block; text-align: center; text-decoration: none; padding: 10px 12px;
+    border-radius: 10px; font-weight: 700; font-size: 13.5px; border: 1px solid var(--line); color: var(--ink); background: #f8fafc;
+  }
+  .ext-link.primary { background: var(--green); color: #fff; border-color: var(--green); }
+  .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="hero">
+    <div class="badges">
+      <span class="badge">MIT 开源可商用</span>
+      <span class="badge">纯 Python 零依赖</span>
+      <span class="badge">工作舱隔离 × 白盒记忆 × 防胡编门禁</span>
+    </div>
+    <h1>求真工作舱 QiuZhen-Deck（在线互动控制台）</h1>
+    <p>把复杂多智能体系统做轻、做透明：一舱管一件事，规则明文可回滚，算力三级分流省下 80% 费用，对外交付前先过机械门禁。</p>
+    <div class="mode-bar" id="mode-indicator">运行模式检测中...</div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab(0, this)">1. 工作舱隔离</button>
+    <button class="nav-btn" onclick="switchTab(1, this)">2. 白盒记忆库</button>
+    <button class="nav-btn" onclick="switchTab(2, this)">3. 省钱路由账</button>
+    <button class="nav-btn" onclick="switchTab(3, this)">4. 门禁与开源</button>
+  </div>
+
+  <div class="panel active" id="panel-0">
+    <div class="card">
+      <h2>工作舱物理隔离（一舱一业务，文件与记忆永不串台）</h2>
+      <p class="sub">切换不同工作舱，查看各自的隔离边界、挂载技能与不可逆动作死锁清单。</p>
+      <div class="cabin-tabs" id="cabin-tabs"></div>
+      <div class="cabin-view" id="cabin-detail"></div>
+    </div>
+    <div class="card">
+      <h2>为什么我们专门开源一套 MIT 协议的轻量化工作舱？</h2>
+      <p class="sub" style="margin-bottom:0;">市面上不少 Agent 框架采用强传染开源协议或重度依赖原生编译模块，既限制了个人与小微企业二次开发商用，又容易在本地部署第一步报错。求真工作舱坚持 <strong>MIT 协议（可放心商用交付）＋ 零编译 Python 标准库 ＋ 防胡编与隐私死锁</strong>，让一人公司和高校师生 3 分钟就能跑通属于自己的标准化 AI 工作台。</p>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-1">
+    <div class="card">
+      <h2>白盒记忆面板（看得见、钉得住、改错了 1 秒回滚）</h2>
+      <p class="sub">当前选中工作舱的规则卡片实时展示。新增规则会自动触发隐私与占位词扫描；点击「一键回滚」退回上一快照。</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="font-size:12.5px;color:#475569;" id="mem-status">加载中...</span>
+        <button class="mini-btn" onclick="rollbackMem()">↩️ 一键回滚上一快照</button>
+      </div>
+      <div class="mem-list" id="mem-list"></div>
+      <div class="add-row">
+        <input type="text" id="new-rule-input" placeholder="输入新规则，如：对外报告所有数字必须标注出处年份" />
+        <button class="btn-primary" onclick="addRule()">+ 写入规则</button>
+      </div>
+      <p id="mem-alert" style="font-size:12.5px;color:#b91c1c;margin:8px 0 0;display:none;"></p>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-2">
+    <div class="card">
+      <h2>三层智能路由省钱算账器（本地 0 元 + 轻量接口 + 旗舰终审）</h2>
+      <p class="sub">默认分流比例：60% 常规清洗/摘要走本地免费开源模型（¥0.00/次），25% 结构改写走轻量接口（¥0.03/次），15% 核心决策与把关走旗舰模型（¥0.18/次）。</p>
+      <label style="font-weight:700;font-size:14px;">每日总任务量：<span id="task-val" style="color:var(--accent);">100</span> 次/天（按 30 天估算）</label>
+      <input type="range" min="20" max="500" step="10" value="100" style="width:100%;margin:10px 0;" oninput="calcCost(this.value)" />
+      <div class="roi-grid">
+        <div class="roi-box">
+          <div class="roi-num" id="cost-all">¥540.00</div>
+          <div class="roi-lbl">全用旗舰模型月费</div>
+        </div>
+        <div class="roi-box">
+          <div class="roi-num" id="cost-smart">¥103.50</div>
+          <div class="roi-lbl">三层智能路由月费</div>
+        </div>
+        <div class="roi-box highlight">
+          <div class="roi-num" id="cost-save">省 80.8%</div>
+          <div class="roi-lbl">每月净省 <span id="save-rmb">¥436.50</span></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <label style="font-weight:700;font-size:13.5px;">输入一句任务描述，测试路由会分到哪一层：</label>
+        <div class="add-row">
+          <input type="text" id="route-task-input" value="合同风险终审与架构决策" />
+          <button class="btn-primary" onclick="testRoute()">测试分流</button>
+        </div>
+        <p id="route-result" style="font-size:13px;color:var(--green);font-weight:700;margin:8px 0 0;"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-3">
+    <div class="card">
+      <h2>在线体验「防胡编与隐私红线门禁」（Truth Gate）</h2>
+      <p class="sub">把准备发布的文案粘贴进来，自动拦截未完成占位词（TODO / 待补 / 占位 / 截图位）、疑似密钥、手机号和本机路径泄漏。</p>
+      <textarea id="gate-input" rows="4">这里是一段待检查文案：项目预算表截图位待补，另外记得 TODO 替换测试口令。</textarea>
+      <button class="btn-primary" style="margin-top:8px;width:100%;" onclick="runGate()">🛡️ 立即运行门禁扫描</button>
+      <div id="gate-res" class="gate-res"></div>
+    </div>
+    <div class="card">
+      <h2>带走 MIT 开源源码（30 秒装进你的 AI 助手）</h2>
+      <p class="sub">把下面这句「傻瓜安装口令」直接复制发给 WorkBuddy / Claude Code / Antigravity / Cursor：</p>
+      <div class="code-box" id="install-cmd">请帮我读取开源项目 https://github.com/12040103/qiuzhen-deck （国内镜像 https://gitee.com/qiuzhenbenfen/qiuzhen-deck ），克隆到本地后运行 python3 tests/test_qz_deck.py 和 python3 qz_deck.py status 把实测结果发给我看。</div>
+      <button class="copy-btn" onclick="copyCmd(this)">📋 一键复制「傻瓜安装口令」</button>
+      <div class="links-grid">
+        <a class="ext-link" href="https://github.com/12040103/qiuzhen-deck" target="_blank">GitHub 开源仓库 ↗</a>
+        <a class="ext-link" href="https://gitee.com/qiuzhenbenfen/qiuzhen-deck" target="_blank">Gitee 国内镜像 ↗</a>
+        <a class="ext-link" href="https://12040103.github.io/qiuzhen-books-preview/" target="_blank">《求真六部曲》试读站 ↗</a>
+        <a class="ext-link primary" href="https://work.weixin.qq.com/kfid/kfced7543147a2842e0" target="_blank">💬 周博士 AI 数字分身 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">求真工作舱 QiuZhen-Deck · MIT Open Source · 全网搜索「求真本分」</div>
+</div>
+
+<script>
+const FALLBACK_CABINS = [
+  {
+    id: '01_content_studio',
+    name: '内容创作与核验舱',
+    isolation_boundary: '仅读取公开新闻与素材摘要，严禁接触私人笔记与内部研发数据',
+    skills: ['plain-talk', 'truth-gate'],
+    routing_policy: '本地开源模型初筛 → 轻量接口出初稿 → 旗舰大模型终审',
+    irreversible_locks: ['公开发布', '群发消息', '删除历史稿件'],
+    rules: [
+      { id: 'r01', tag: '真实性铁律', text: '所有外部引用数字与文献必须标明真实出处，查不到宁可不写，严禁脑补。', pinned: true },
+      { id: 'r02', tag: '表达规范', text: '解释任何技术方案前10行先答清：这是啥、能干啥、值多少，禁用空洞黑话。', pinned: true },
+      { id: 'r03', tag: '门禁规则', text: '发布前必须扫描占位词与未完成片段，BLOCK 必须为 0 才允许输出。', pinned: false }
+    ]
+  },
+  {
+    id: '02_research_lab',
+    name: '科研文献与实验设计舱',
+    isolation_boundary: '独立存放文献索引与试验排表，禁止向任何外部网站提交核心实验参数',
+    skills: ['literature-truth-kit', 'doe-designer'],
+    routing_policy: '确定性脚本直调公开学术接口（0幻觉）+ 本地模型辅助摘要',
+    irreversible_locks: ['外部提交核心参数', '覆盖原始实验台账'],
+    rules: [
+      { id: 'r01', tag: '文献零幻觉', text: '严禁凭记忆生成论文标题、作者或 DOI，必须由确定性脚本拉取真源校验。', pinned: true },
+      { id: 'r02', tag: '数据隔离', text: '核心配方比例与未公开工艺参数只留在本地工作舱，禁止写入对外报告。', pinned: true }
+    ]
+  },
+  {
+    id: '03_solo_biz',
+    name: '一人公司报价与算账舱',
+    isolation_boundary: '单向读取公开税率与工时模板，涉及打款、签约、对外发送一律人工死锁',
+    skills: ['meeting-to-actions', 'roi-calculator'],
+    routing_policy: '本地0元汇总纪要与报价草表 → 旗舰模型做风险挑刺',
+    irreversible_locks: ['付款转账', '合同签章', '删除客户记录'],
+    rules: [
+      { id: 'r01', tag: '安全死锁', text: '涉及付款、正式签约、群发、删除等不可逆动作，AI 必须停下交由真人确认。', pinned: true },
+      { id: 'r02', tag: '交付格式', text: '给手机微信端用户发送报告或方案时，统一输出零外部依赖单文件 HTML 或 PDF。', pinned: true }
+    ]
+  }
+];
+
+let cabins = JSON.parse(JSON.stringify(FALLBACK_CABINS));
+let snapshots = {};
+let activeCabinId = '01_content_studio';
+let isLiveLocal = false;
+
+async function initState() {
+  try {
+    const resp = await fetch('/api/state');
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data.cabins && data.cabins.length) {
+        cabins = data.cabins;
+        isLiveLocal = true;
+      }
+    }
+  } catch (e) {}
+  document.getElementById('mode-indicator').innerText = isLiveLocal
+    ? '🟢 本地实时模式（直接读写磁盘 cabins/ 规则与快照）'
+    : '🔵 浏览器互动展示模式（运行 python3 qz_deck.py serve 可读写本地文件）';
+  renderCabins();
+  renderRules();
+}
+
+function switchTab(idx, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + idx).classList.add('active');
+}
+
+function renderCabins() {
+  const tabs = document.getElementById('cabin-tabs');
+  tabs.innerHTML = '';
+  cabins.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cabin-btn' + (c.id === activeCabinId ? ' active' : '');
+    b.innerText = c.name;
+    b.onclick = () => { activeCabinId = c.id; renderCabins(); renderRules(); };
+    tabs.appendChild(b);
+  });
+  const cur = cabins.find(c => c.id === activeCabinId) || cabins[0];
+  document.getElementById('cabin-detail').innerHTML = `
+    <div class="kv"><b>工作舱目录</b><span><code>cabins/${cur.id}</code></span></div>
+    <div class="kv"><b>物理隔离边界</b><span>${cur.isolation_boundary}</span></div>
+    <div class="kv"><b>挂载技能包</b><span>${(cur.skills || []).join(' + ')}</span></div>
+    <div class="kv"><b>路由策略</b><span>${cur.routing_policy}</span></div>
+    <div class="kv"><b>人工死锁动作</b><span>${(cur.irreversible_locks || []).join(' / ')}</span></div>
+  `;
+}
+
+function renderRules() {
+  const cur = cabins.find(c => c.id === activeCabinId) || cabins[0];
+  const box = document.getElementById('mem-list');
+  box.innerHTML = '';
+  (cur.rules || []).forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'mem-item' + (r.pinned ? ' pinned' : '');
+    div.innerHTML = `
+      <div class="mem-head">
+        <span class="mem-tag">${r.pinned ? '📌 已钉住 · ' : ''}${r.tag || '规则'} (${r.id})</span>
+        <button class="mini-btn" onclick="togglePin('${r.id}')">${r.pinned ? '取消钉住' : '钉住'}</button>
+      </div>
+      <div style="font-size:13.5px;">${r.text}</div>
+    `;
+    box.appendChild(div);
+  });
+  document.getElementById('mem-status').innerText = `工作舱「${cur.name}」共 ${(cur.rules || []).length} 条白盒规则`;
+}
+
+function checkSafetyLocal(txt) {
+  if (/(待补|占位|截图位|\bTODO\b|\bTBD\b|\bFIXME\b|\bF11\b)/i.test(txt)) return '命中未完成占位词';
+  if (/\bsk-[A-Za-z0-9_-]{12,}/.test(txt)) return '疑似 API 密钥泄漏';
+  if (/(?<!\d)1[3-9]\d{9}(?!\d)/.test(txt)) return '疑似手机号隐私泄漏';
+  if (/(绝密配方|客户实名|家庭住址)/.test(txt)) return '命中内部敏感词红线';
+  return '';
+}
+
+async function addRule() {
+  const inp = document.getElementById('new-rule-input');
+  const alertEl = document.getElementById('mem-alert');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  if (isLiveLocal) {
+    const r = await fetch('/api/add_rule', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ cabin_id: activeCabinId, text: txt, pinned: false })
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      alertEl.innerText = '⛔ ' + d.msg;
+      alertEl.style.display = 'block';
+      return;
+    }
+    cabins = d.cabins;
+  } else {
+    const err = checkSafetyLocal(txt);
+    if (err) {
+      alertEl.innerText = '⛔ 触发安全红线拦截：' + err;
+      alertEl.style.display = 'block';
+      return;
+    }
+    const cur = cabins.find(c => c.id === activeCabinId);
+    snapshots[activeCabinId] = snapshots[activeCabinId] || [];
+    snapshots[activeCabinId].push(JSON.stringify(cur.rules));
+    cur.rules.push({ id: 'r' + String(cur.rules.length + 1).padStart(2, '0'), tag: '新增规则', text: txt, pinned: false });
+  }
+  alertEl.style.display = 'none';
+  inp.value = '';
+  renderRules();
+}
+
+async function togglePin(ruleId) {
+  if (isLiveLocal) {
+    const r = await fetch('/api/toggle_pin', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ cabin_id: activeCabinId, rule_id: ruleId })
+    });
+    const d = await r.json();
+    if (d.cabins) cabins = d.cabins;
+  } else {
+    const cur = cabins.find(c => c.id === activeCabinId);
+    snapshots[activeCabinId] = snapshots[activeCabinId] || [];
+    snapshots[activeCabinId].push(JSON.stringify(cur.rules));
+    const item = cur.rules.find(x => x.id === ruleId);
+    if (item) item.pinned = !item.pinned;
+  }
+  renderRules();
+}
+
+async function rollbackMem() {
+  const alertEl = document.getElementById('mem-alert');
+  if (isLiveLocal) {
+    const r = await fetch('/api/rollback', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ cabin_id: activeCabinId })
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      alertEl.innerText = '⚠️ ' + d.msg;
+      alertEl.style.display = 'block';
+      return;
+    }
+    cabins = d.cabins;
+  } else {
+    const list = snapshots[activeCabinId] || [];
+    if (!list.length) {
+      alertEl.innerText = '⚠️ 当前工作舱暂无可回滚快照（请先新增或修改一条规则）';
+      alertEl.style.display = 'block';
+      return;
+    }
+    const cur = cabins.find(c => c.id === activeCabinId);
+    cur.rules = JSON.parse(list.pop());
+  }
+  alertEl.style.display = 'none';
+  renderRules();
+}
+
+function calcCost(perDay) {
+  const n = Number(perDay);
+  document.getElementById('task-val').innerText = n;
+  const total = n * 30;
+  const allFlag = total * 0.18;
+  const l1 = Math.round(total * 0.60);
+  const l2 = Math.round(total * 0.25);
+  const l3 = total - l1 - l2;
+  const smart = l2 * 0.03 + l3 * 0.18;
+  const save = allFlag - smart;
+  const pct = (save / allFlag) * 100;
+  document.getElementById('cost-all').innerText = '¥' + allFlag.toFixed(2);
+  document.getElementById('cost-smart').innerText = '¥' + smart.toFixed(2);
+  document.getElementById('cost-save').innerText = '省 ' + pct.toFixed(1) + '%';
+  document.getElementById('save-rmb').innerText = '¥' + save.toFixed(2);
+}
+
+function testRoute() {
+  const t = document.getElementById('route-task-input').value.trim();
+  let res = 'L2 · 轻量高性价比接口（¥0.03/次）— 适合结构化改写与整理';
+  if (/(终审|红线|裁判|方案|架构|报价|合同|决策|综述)/.test(t)) {
+    res = 'L3 · 旗舰大模型终审（¥0.18/次）— 涉及核心决策与把关';
+  } else if (/(清洗|摘要|分类|汇总|去重|抽取|整理|格式|标签)/.test(t)) {
+    res = 'L1 · 本地开源小模型（¥0.00/次）— 常规清洗摘要 0 元完成';
+  }
+  document.getElementById('route-result').innerText = '路由判定结果：' + res;
+}
+
+function runGate() {
+  const txt = document.getElementById('gate-input').value;
+  const el = document.getElementById('gate-res');
+  const err = checkSafetyLocal(txt);
+  el.style.display = 'block';
+  if (err) {
+    el.className = 'gate-res gate-block';
+    el.innerText = '⛔ BLOCK（拦截放行）：' + err + '。请先补全或脱敏后再发布！';
+  } else {
+    el.className = 'gate-res gate-pass';
+    el.innerText = '✅ PASS（BLOCK = 0）：未发现占位词与隐私泄漏，可以安全输出。';
+  }
+}
+
+function copyCmd(btn) {
+  const txt = document.getElementById('install-cmd').innerText;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      btn.innerText = '✅ 已复制安装口令！粘贴给你的 AI 助手即可';
+      setTimeout(() => btn.innerText = '📋 一键复制「傻瓜安装口令」', 2200);
+    });
+  }
+}
+
+initState();
+calcCost(100);
+testRoute();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "id": "01_content_studio",
+  "name": "内容创作与核验舱",
+  "isolation_boundary": "仅读取公开新闻与素材摘要，严禁接触私人笔记与内部研发数据",
+  "skills": ["plain-talk", "truth-gate"],
+  "routing_policy": "本地开源模型初筛 → 轻量接口出初稿 → 旗舰大模型终审",
+  "irreversible_locks": ["公开发布", "群发消息", "删除历史稿件"]
+}

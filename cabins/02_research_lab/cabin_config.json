@@ -1,0 +1,8 @@
+{
+  "id": "02_research_lab",
+  "name": "科研文献与实验设计舱",
+  "isolation_boundary": "独立存放文献索引与试验排表，禁止向任何外部网站提交核心实验参数",
+  "skills": ["literature-truth-kit", "doe-designer"],
+  "routing_policy": "确定性脚本直调公开学术接口（0幻觉）+ 本地模型辅助摘要",
+  "irreversible_locks": ["外部提交核心参数", "覆盖原始实验台账"]
+}
